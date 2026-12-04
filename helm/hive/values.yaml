@@ -21,6 +21,8 @@ secrets:
 auth:
   # öffentliche URL von Zitadel (helm/auth), muss zum iss der Tokens passen
   issuer: https://auth.project101.tech
+  # Organisation der Nutzer in Zitadel (kein Secret), für die URLs der Profilbilder; leer: nur Anfangsbuchstaben
+  zitadelOrgId: ""
 
 app:
   resources:

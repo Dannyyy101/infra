@@ -82,6 +82,8 @@ spec:
               value: {{ required "auth.issuer is required" .Values.auth.issuer | quote }}
             - name: DATABASE_PATH
               value: /data/hive.db
+            - name: ZITADEL_ORG_ID
+              value: {{ .Values.auth.zitadelOrgId | quote }}
             {{- include "hive.secretEnv" (list . "AUTH_CLIENT_ID" "AUTH_CLIENT_ID") | nindent 12 }}
             {{- include "hive.secretEnv" (list . "AUTH_CLIENT_SECRET" "AUTH_CLIENT_SECRET") | nindent 12 }}
             {{- include "hive.secretEnv" (list . "AUTH_SECRET" "AUTH_SECRET") | nindent 12 }}

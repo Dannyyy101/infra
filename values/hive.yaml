@@ -1,6 +1,9 @@
 # hive in production (chart helm/hive). image.tag is written by the CI of the app repo
 # (Dannyyy101/hive, workflow image.yaml), every change of it is a commit here and argo cd deploys exactly that build
 host: hive.project101.tech
+auth:
+  # organization of the users in zitadel (not a secret), for the URLs of the profile pictures, same as labs-101
+  zitadelOrgId: "394480551534329860"
 # keys see helm/hive/templates/secret.yaml, created once by hand (argocd/README.md)
 secrets:
   existingSecret: hive-secrets
