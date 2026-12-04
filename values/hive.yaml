@@ -8,4 +8,4 @@ auth:
 secrets:
   existingSecret: hive-secrets
 image:
-  tag: 2c1acab2b47c4c111eb69d650c2b4fda04153f14
+  tag: 19e9110c07b21971e6109be0ecde09a22355a3cd
