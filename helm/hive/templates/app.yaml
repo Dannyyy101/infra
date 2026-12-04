@@ -1,0 +1,110 @@
+{{- $name := include "hive.fullname" . }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "hive.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "hive.selectorLabels" (list . "app") | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-data
+  labels:
+    {{- include "hive.labels" . | nindent 4 }}
+  annotations:
+    # die Datenbank überlebt auch das Löschen der Application
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with .Values.data.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.data.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "hive.labels" . | nindent 4 }}
+    {{- include "hive.selectorLabels" (list . "app") | nindent 4 }}
+spec:
+  # SQLite: genau ein Prozess schreibt, der alte Pod muss Datei und Volume erst freigeben
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "hive.selectorLabels" (list . "app") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "hive.selectorLabels" (list . "app") | nindent 8 }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        # node im Image, damit das Volume beschreibbar ist
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            # kubernetes setzt HOSTNAME auf den Pod-Namen, Next.js würde dann nur auf der Pod-IP lauschen
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            # wie bei rezepte: mehr Zeit beim Wählen zwischen IPv4 und IPv6, sonst scheitert der Weg zu Zitadel
+            - name: NODE_OPTIONS
+              value: "--network-family-autoselection-attempt-timeout=2000"
+            - name: APP_URL
+              value: {{ printf "https://%s" .Values.host | quote }}
+            - name: AUTH_ISSUER
+              value: {{ required "auth.issuer is required" .Values.auth.issuer | quote }}
+            - name: DATABASE_PATH
+              value: /data/hive.db
+            {{- include "hive.secretEnv" (list . "AUTH_CLIENT_ID" "AUTH_CLIENT_ID") | nindent 12 }}
+            {{- include "hive.secretEnv" (list . "AUTH_CLIENT_SECRET" "AUTH_CLIENT_SECRET") | nindent 12 }}
+            {{- include "hive.secretEnv" (list . "AUTH_SECRET" "AUTH_SECRET") | nindent 12 }}
+            {{- with .Values.app.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          # /api/health liest die Datenbank, ohne Login
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ $name }}-data

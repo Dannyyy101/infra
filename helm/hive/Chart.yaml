@@ -1,0 +1,6 @@
+apiVersion: v2
+name: hive
+description: Trainings-App Hive (Next.js) mit SQLite auf einem Volume
+type: application
+version: 0.1.0
+appVersion: "latest"

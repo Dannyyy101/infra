@@ -17,6 +17,7 @@ values/*.yaml             die Werte pro Komponente (Produktion, ohne Secrets)
 | `monitoring` | `prometheus-community/kube-prometheus-stack` | `monitoring` | `monitoring` |
 | `labs-101` | `deploy/helm/labs-101` aus dem App-Repo | `labs-101` | `labs-101` |
 | `rezepte` | `helm/rezepte` | `rezepte` | `rezepte` |
+| `hive` | `helm/hive` | `hive` | `hive` |
 | `obsidian-web` | `helm/obsidian-web` | `obsidian-web` | `obsidian-web` |
 | `rustfs` | `helm/rustfs` | `rustfs` | `rustfs` |
 
@@ -29,6 +30,9 @@ Ein Rollback ist ein `git revert` dieses Commits.
 
 **Deployments von rezepte:** genauso, die CI von `Dannyyy101/rezepte` (`.github/workflows/image.yaml`) schreibt
 `image.tag` in `values/rezepte.yaml`. Das Chart liegt hier unter `helm/rezepte`.
+
+**Deployments von hive:** genauso, die CI von `Dannyyy101/hive` (`.github/workflows/image.yaml`) schreibt
+`image.tag` in `values/hive.yaml`. Das Chart liegt hier unter `helm/hive`.
 
 **Deployments von obsidian-web:** genauso, die CI von `Dannyyy101/obsidian-web` (`.github/workflows/docker.yml`)
 schreibt `image.tag` in `values/obsidian-web.yaml`. Das Chart liegt hier unter `helm/obsidian-web`.
@@ -72,6 +76,14 @@ kubectl -n rezepte create secret generic rezepte-secrets \
   --from-literal=AUTH_CLIENT_ID=... --from-literal=AUTH_CLIENT_SECRET=...
 # nach einer Änderung am Secret: kubectl -n rezepte rollout restart deploy/rezepte
 
+# hive: Client der Application "Hive" in Zitadel (siehe unten), der Rest zufällig. Die Datenbank ist SQLite
+# auf dem Volume hive-data, ein Datenbank-Passwort gibt es nicht
+kubectl create namespace hive
+kubectl -n hive create secret generic hive-secrets \
+  --from-literal=AUTH_SECRET="$(openssl rand -base64 32)" \
+  --from-literal=AUTH_CLIENT_ID=... --from-literal=AUTH_CLIENT_SECRET=...
+# nach einer Änderung am Secret: kubectl -n hive rollout restart deploy/hive
+
 # obsidian-web: dieselben Werte wie in deploy/.env auf home-server (ZITADEL_CLIENT_ID, ZITADEL_CLIENT_SECRET,
 # COOKIE_SECRET), der Client in Zitadel bleibt derselbe, weil sich der Host nicht ändert
 kubectl create namespace obsidian-web
@@ -114,6 +126,17 @@ Alle Nutzer von Zitadel dürfen ins Rezeptbuch, es gibt keine Rollen.
    - Refresh Token an (Token-Einstellungen der Application)
 3. Client-ID und -Secret in `rezepte-secrets` eintragen (oben) und `rollout restart`.
 
+## Zitadel: Login für hive
+
+Alle Nutzer von Zitadel dürfen Hive nutzen, es gibt keine Rollen. Wer sich zum ersten Mal anmeldet, wird in Hive angelegt.
+
+1. Neues Projekt `hive` anlegen (ohne "Check authorization on Authentication").
+2. Application vom Typ Web, Code Flow, Client Secret (Basic):
+   - Redirect URI `https://hive.project101.tech/auth/callback`
+   - Post Logout URI `https://hive.project101.tech/anmelden`
+   - Refresh Token an (Token-Einstellungen der Application)
+3. Client-ID und -Secret in `hive-secrets` eintragen (oben) und `rollout restart`.
+
 ## Bootstrap
 
 ```sh
@@ -139,6 +162,7 @@ Im Dashboard (Modus `token`) unter Public Hostnames:
 | `api.project101.tech` | `http://labs-101-backend.labs-101.svc.cluster.local:8080` (erst beim Umzug) |
 | `project101.tech` | `http://labs-101-frontend.labs-101.svc.cluster.local:3000` (erst beim Umzug) |
 | `rezepte.project101.tech` | `http://rezepte.rezepte.svc.cluster.local:3000` |
+| `hive.project101.tech` | `http://hive.hive.svc.cluster.local:3000` |
 | `notes.project101.tech` | `http://obsidian-web.obsidian-web.svc.cluster.local:4180` (erst beim Umzug) |
 | `s3.project101.tech` | `http://rustfs.rustfs.svc.cluster.local:9000` (erst beim Umzug) |
 

@@ -1,0 +1,30 @@
+# training app hive with its sqlite database on a volume,
+# the CI of Dannyyy101/hive writes the image tag into values/hive.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hive
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Dannyyy101/infra.git
+      targetRevision: main
+      path: helm/hive
+      helm:
+        releaseName: hive
+        valueFiles:
+          - $values/values/hive.yaml
+    - repoURL: https://github.com/Dannyyy101/infra.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hive
+  syncPolicy:
+    automated:
+      # stateful (sqlite volume), removed resources are only reported, deleting them stays a manual decision
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

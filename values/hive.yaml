@@ -1,0 +1,8 @@
+# hive in production (chart helm/hive). image.tag is written by the CI of the app repo
+# (Dannyyy101/hive, workflow image.yaml), every change of it is a commit here and argo cd deploys exactly that build
+host: hive.project101.tech
+# keys see helm/hive/templates/secret.yaml, created once by hand (argocd/README.md)
+secrets:
+  existingSecret: hive-secrets
+image:
+  tag: 77a37efa22f040d0663461084707af185dead1a0

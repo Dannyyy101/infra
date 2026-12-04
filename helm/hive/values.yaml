@@ -1,0 +1,37 @@
+# öffentliche URL der App, Zitadel leitet zurück auf https://<host>/auth/callback
+host: hive.project101.tech
+
+image:
+  repository: ghcr.io/dannyyy101/hive
+  # schreibt die CI des App-Repos (Commit-SHA), siehe values/hive.yaml
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Secrets entweder hier setzen (nicht committen!) oder selbst anlegen und in existingSecret nennen.
+# Keys: AUTH_CLIENT_ID, AUTH_CLIENT_SECRET, AUTH_SECRET
+secrets:
+  existingSecret: ""
+  # Application in Zitadel (Web, Code Flow, Client Secret Basic)
+  authClientId: ""
+  authClientSecret: ""
+  # verschlüsselt das Session-Cookie, mindestens 32 zufällige Zeichen
+  authSecret: ""
+
+auth:
+  # öffentliche URL von Zitadel (helm/auth), muss zum iss der Tokens passen
+  issuer: https://auth.project101.tech
+
+app:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+  extraEnv: []
+
+# die SQLite-Datei (/data/hive.db), nur ein Pod darf sie gleichzeitig öffnen
+data:
+  size: 1Gi
+  storageClass: ""
