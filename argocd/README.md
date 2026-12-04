@@ -84,6 +84,14 @@ kubectl -n hive create secret generic hive-secrets \
   --from-literal=AUTH_CLIENT_ID=... --from-literal=AUTH_CLIENT_SECRET=...
 # nach einer Änderung am Secret: kubectl -n hive rollout restart deploy/hive
 
+# hive, Web Push (Nachricht am Ende der Pause): VAPID-Schlüssel erzeugen und ins Secret, ohne sie läuft der Timer
+# nur in der App. Ein neues Schlüsselpaar macht alle bisherigen Abos ungültig (in Hive neu einschalten)
+npx -y web-push@3.6.7 generate-vapid-keys --json | node -e '
+  const k = JSON.parse(require("fs").readFileSync(0, "utf8"));
+  console.log(JSON.stringify({ stringData: { VAPID_PUBLIC_KEY: k.publicKey, VAPID_PRIVATE_KEY: k.privateKey } }));' \
+  | xargs -0 kubectl -n hive patch secret hive-secrets --type merge -p
+kubectl -n hive rollout restart deploy/hive
+
 # obsidian-web: dieselben Werte wie in deploy/.env auf home-server (ZITADEL_CLIENT_ID, ZITADEL_CLIENT_SECRET,
 # COOKIE_SECRET), der Client in Zitadel bleibt derselbe, weil sich der Host nicht ändert
 kubectl create namespace obsidian-web

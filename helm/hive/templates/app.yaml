@@ -84,6 +84,21 @@ spec:
               value: /data/hive.db
             - name: ZITADEL_ORG_ID
               value: {{ .Values.auth.zitadelOrgId | quote }}
+            # Web Push für das Ende der Pause; fehlen die Schlüssel im Secret, läuft der Timer nur in der App
+            - name: VAPID_SUBJECT
+              value: {{ printf "https://%s" .Values.host | quote }}
+            - name: VAPID_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "hive.secretName" . }}
+                  key: VAPID_PUBLIC_KEY
+                  optional: true
+            - name: VAPID_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "hive.secretName" . }}
+                  key: VAPID_PRIVATE_KEY
+                  optional: true
             {{- include "hive.secretEnv" (list . "AUTH_CLIENT_ID" "AUTH_CLIENT_ID") | nindent 12 }}
             {{- include "hive.secretEnv" (list . "AUTH_CLIENT_SECRET" "AUTH_CLIENT_SECRET") | nindent 12 }}
             {{- include "hive.secretEnv" (list . "AUTH_SECRET" "AUTH_SECRET") | nindent 12 }}

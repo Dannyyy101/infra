@@ -9,7 +9,7 @@ image:
 imagePullSecrets: []
 
 # Secrets entweder hier setzen (nicht committen!) oder selbst anlegen und in existingSecret nennen.
-# Keys: AUTH_CLIENT_ID, AUTH_CLIENT_SECRET, AUTH_SECRET
+# Keys: AUTH_CLIENT_ID, AUTH_CLIENT_SECRET, AUTH_SECRET, optional VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (Web Push)
 secrets:
   existingSecret: ""
   # Application in Zitadel (Web, Code Flow, Client Secret Basic)
