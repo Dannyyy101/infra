@@ -145,6 +145,34 @@ Alle Nutzer von Zitadel dürfen Hive nutzen, es gibt keine Rollen. Wer sich zum 
    - Refresh Token an (Token-Einstellungen der Application)
 3. Client-ID und -Secret in `hive-secrets` eintragen (oben) und `rollout restart`.
 
+## Zitadel: Login für gym101
+
+Anmeldung nur über Google, alle dürfen gym101 nutzen, es gibt keine Rollen. Wer sich zum ersten Mal anmeldet, wird
+in gym101 angelegt (Entscheidung 0022 und `docs/plans/auth.md` im gym101-Repo). Google erscheint danach auch auf der
+Login-Seite der anderen Apps, gibt dort aber keinen Zugriff.
+
+1. Google Cloud Console:
+   - OAuth-Zustimmungsbildschirm: Typ Extern, App-Name "Gym101", Scopes `openid`, `email`, `profile`,
+     Veröffentlichungsstatus "In Produktion" (im Status "Test" kommen nur eingetragene Testnutzer rein und
+     Refresh-Tokens laufen nach 7 Tagen ab).
+   - Anmeldedaten → OAuth-Client-ID vom Typ Webanwendung. Autorisierte Weiterleitungs-URI: die Callback-URL, die
+     Zitadel in Schritt 2 beim Anlegen des Google-Providers anzeigt.
+2. Zitadel, Instanz-Einstellungen (Default Settings) → Identity Providers → Google, mit Client-ID und -Secret aus
+   Schritt 1, Scopes `openid profile email`. Auf Instanzebene steht Google allen Organisationen zur Verfügung:
+   - Automatisches Erstellen an, Erstellen von Konten erlaubt, Verknüpfen von Konten erlaubt, automatisches
+     Verknüpfen per (verifizierter) E-Mail. Bestehende Nutzer mit derselben Gmail-Adresse behalten ihre ID.
+   - Login-Einstellungen: externe Identity Provider erlauben, Google aktivieren.
+   - ID des Providers notieren (Build-Setting `AUTH_GOOGLE_IDP_ID` der iOS-App).
+3. Neues Projekt `gym101` anlegen (ohne "Check authorization on Authentication"). Die Resource-ID des Projekts ist
+   die Audience, die das Backend prüft (`AUTH_AUDIENCE`, iOS `AUTH_PROJECT_ID`).
+4. Application "Gym101 iOS" vom Typ Native, Authentifizierung PKCE:
+   - Redirect URI `com.gym101.gym101:/auth/callback`
+   - Post Logout URI `com.gym101.gym101:/auth/signed-out`
+   - Token-Einstellungen: Auth-Token-Typ JWT, Refresh Token an
+   - Client-ID notieren (iOS `AUTH_CLIENT_ID`), ein Secret gibt es nicht.
+5. Service User `gym101-dev` für Bruno und lokale Tests: Client-Secret erzeugen, Access-Token-Typ JWT. Token holen
+   siehe `backend/README.md` im gym101-Repo. In gym101 ist er ein eigener Nutzer mit eigenen Daten.
+
 ## Bootstrap
 
 ```sh
