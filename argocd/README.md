@@ -20,6 +20,7 @@ values/*.yaml             die Werte pro Komponente (Produktion, ohne Secrets)
 | `hive` | `helm/hive` | `hive` | `hive` |
 | `obsidian-web` | `helm/obsidian-web` | `obsidian-web` | `obsidian-web` |
 | `rustfs` | `helm/rustfs` | `rustfs` | `rustfs` |
+| `gym101` | `helm/gym101` | `gym101` | `gym101` |
 
 Die Release-Namen entsprechen den bisherigen `helm install`, dadurch bleiben die Ressourcennamen gleich und
 Argo CD übernimmt die laufenden Ressourcen, statt sie neu anzulegen (wichtig für die PVCs der Datenbanken).
@@ -36,6 +37,10 @@ Ein Rollback ist ein `git revert` dieses Commits.
 
 **Deployments von obsidian-web:** genauso, die CI von `Dannyyy101/obsidian-web` (`.github/workflows/docker.yml`)
 schreibt `image.tag` in `values/obsidian-web.yaml`. Das Chart liegt hier unter `helm/obsidian-web`.
+
+**Deployments von gym101:** genauso, die CI von `Dannyyy101/gym101` (`.github/workflows/backend-image.yaml`)
+schreibt `image.tag` in `values/gym101.yaml`. Sie läuft nur bei Änderungen am Backend (`backend/` im App-Repo),
+das Image heißt `ghcr.io/dannyyy101/gym101-backend`. Das Chart liegt hier unter `helm/gym101`.
 
 ## Secrets
 
@@ -105,6 +110,12 @@ kubectl -n obsidian-web create secret generic obsidian-web-secrets \
 kubectl create namespace rustfs --dry-run=client -o yaml | kubectl apply -f -
 ssh home-server 'cd ~/home/projects/rustfs && set -a && . ./.env && printf "RUSTFS_ACCESS_KEY=%s\nRUSTFS_SECRET_KEY=%s\n" "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"' \
   | kubectl -n rustfs create secret generic rustfs-secrets --from-env-file=/dev/stdin
+
+# gym101: nur das Datenbank-Passwort. Das Backend prüft die Access-Tokens gegen Zitadel, ein Client-Secret braucht
+# es nicht. Postgres übernimmt das Passwort nur beim ersten Start mit leerem Volume
+kubectl create namespace gym101 --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n gym101 create secret generic gym101-secrets \
+  --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 ```
 
 Den Namen des bisherigen Zitadel-Secrets vorher mit `kubectl -n auth get secrets` prüfen.
@@ -201,6 +212,7 @@ Im Dashboard (Modus `token`) unter Public Hostnames:
 | `hive.project101.tech` | `http://hive.hive.svc.cluster.local:3000` |
 | `notes.project101.tech` | `http://obsidian-web.obsidian-web.svc.cluster.local:4180` (erst beim Umzug) |
 | `s3.project101.tech` | `http://rustfs.rustfs.svc.cluster.local:9000` (erst beim Umzug) |
+| `gym101-api.project101.tech` | `http://gym101-backend.gym101.svc.cluster.local:8080` |
 
 Der Management-Port des Backends (9090, `/actuator`) bekommt bewusst keine Route, die Konsole von RustFS (9001)
 auch nicht: `kubectl -n rustfs port-forward svc/rustfs 9001`, dann http://localhost:9001/rustfs/console/.

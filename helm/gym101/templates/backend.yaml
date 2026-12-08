@@ -1,0 +1,77 @@
+{{- $name := printf "%s-backend" (include "gym101.fullname" .) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "gym101.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "gym101.selectorLabels" (list . "backend") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "gym101.labels" . | nindent 4 }}
+    {{- include "gym101.selectorLabels" (list . "backend") | nindent 4 }}
+spec:
+  # zustandslos, die Migrationen beim Start sperren sich in Postgres gegenseitig
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "gym101.selectorLabels" (list . "backend") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "gym101.selectorLabels" (list . "backend") | nindent 8 }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        # distroless nonroot im Image
+        runAsNonRoot: true
+      containers:
+        - name: backend
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            # ohne Passwort in der URL: sqlx nimmt es aus PGPASSWORD, kein Escapen von Sonderzeichen
+            - name: DATABASE_URL
+              value: {{ printf "postgres://%s@%s-postgres:5432/%s" .Values.postgres.username (include "gym101.fullname" .) .Values.postgres.database | quote }}
+            {{- include "gym101.secretEnv" (list . "PGPASSWORD" "POSTGRES_PASSWORD") | nindent 12 }}
+            - name: AUTH_ISSUER
+              value: {{ required "auth.issuer is required" .Values.auth.issuer | quote }}
+            - name: AUTH_AUDIENCE
+              value: {{ required "auth.audience is required" .Values.auth.audience | quote }}
+            {{- with .Values.backend.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          # /health fragt die Datenbank, ohne Login
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          # nur der Port: fällt die Datenbank aus, hilft ein Neustart des Backends nicht
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}

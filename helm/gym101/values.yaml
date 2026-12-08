@@ -1,0 +1,45 @@
+image:
+  repository: ghcr.io/dannyyy101/gym101-backend
+  # schreibt die CI des App-Repos (Commit-SHA), siehe values/gym101.yaml
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Secrets entweder hier setzen (nicht committen!) oder selbst anlegen und in existingSecret nennen.
+# Keys: POSTGRES_PASSWORD
+secrets:
+  existingSecret: ""
+  postgresPassword: ""
+
+auth:
+  # öffentliche URL von Zitadel (helm/auth), muss zum iss der Tokens passen
+  issuer: https://auth.project101.tech
+  # Resource-ID des Projekts gym101 in Zitadel: die Audience, die das Backend in den Access-Tokens prüft (kein Secret)
+  audience: ""
+
+backend:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 256Mi
+  extraEnv: []
+
+postgres:
+  username: gym101
+  database: gym101
+  image:
+    repository: postgres
+    # dieselbe Hauptversion wie backend/compose.yaml im App-Repo
+    tag: "18-alpine"
+    pullPolicy: IfNotPresent
+  persistence:
+    size: 2Gi
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 512Mi
