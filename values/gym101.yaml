@@ -7,3 +7,5 @@ auth:
 # keys see helm/gym101/templates/secret.yaml, created once by hand (argocd/README.md)
 secrets:
   existingSecret: gym101-secrets
+image:
+  tag: d5770a6d60f9333b477cff0f67bd3d09656d7f41
