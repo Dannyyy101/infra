@@ -8,4 +8,4 @@ auth:
 secrets:
   existingSecret: gym101-secrets
 image:
-  tag: 6c02b07d964618479628c7b3c7ca5fad0b96ec79
+  tag: bbe0669d4c843db98a2078fd0ae6591aadc3cfad
