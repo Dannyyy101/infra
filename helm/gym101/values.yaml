@@ -18,6 +18,9 @@ auth:
   audience: ""
 
 backend:
+  # öffentliche Basis-URL des Backends ohne Slash am Ende (PUBLIC_URL), daraus kennen MCP-Clients die URL von /mcp
+  # (Entscheidung 0057 im gym101-Repo)
+  publicUrl: ""
   resources:
     requests:
       cpu: 10m

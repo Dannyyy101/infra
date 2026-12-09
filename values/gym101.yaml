@@ -4,6 +4,9 @@
 auth:
   # resource id of the zitadel project gym101 (not a secret), the audience of the access tokens
   audience: "403052616663171097"
+backend:
+  # the public url from above, the MCP server of the backend tells clients its url from it
+  publicUrl: https://gym101-api.project101.tech
 # keys see helm/gym101/templates/secret.yaml, created once by hand (argocd/README.md)
 secrets:
   existingSecret: gym101-secrets

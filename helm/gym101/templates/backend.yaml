@@ -58,6 +58,8 @@ spec:
               value: {{ required "auth.issuer is required" .Values.auth.issuer | quote }}
             - name: AUTH_AUDIENCE
               value: {{ required "auth.audience is required" .Values.auth.audience | quote }}
+            - name: PUBLIC_URL
+              value: {{ required "backend.publicUrl is required" .Values.backend.publicUrl | quote }}
             {{- with .Values.backend.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
