@@ -1,4 +1,4 @@
-# s3 compatible object storage for every app of the cluster (e.g. the sync of obsidian-web), one node, one volume
+# s3 compatible object storage for every app of the cluster, one node, one volume
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

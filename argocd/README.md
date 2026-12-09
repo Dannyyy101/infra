@@ -17,8 +17,6 @@ values/*.yaml             die Werte pro Komponente (Produktion, ohne Secrets)
 | `monitoring` | `prometheus-community/kube-prometheus-stack` | `monitoring` | `monitoring` |
 | `labs-101` | `deploy/helm/labs-101` aus dem App-Repo | `labs-101` | `labs-101` |
 | `rezepte` | `helm/rezepte` | `rezepte` | `rezepte` |
-| `hive` | `helm/hive` | `hive` | `hive` |
-| `obsidian-web` | `helm/obsidian-web` | `obsidian-web` | `obsidian-web` |
 | `rustfs` | `helm/rustfs` | `rustfs` | `rustfs` |
 | `gym101` | `helm/gym101` | `gym101` | `gym101` |
 
@@ -31,12 +29,6 @@ Ein Rollback ist ein `git revert` dieses Commits.
 
 **Deployments von rezepte:** genauso, die CI von `Dannyyy101/rezepte` (`.github/workflows/image.yaml`) schreibt
 `image.tag` in `values/rezepte.yaml`. Das Chart liegt hier unter `helm/rezepte`.
-
-**Deployments von hive:** genauso, die CI von `Dannyyy101/hive` (`.github/workflows/image.yaml`) schreibt
-`image.tag` in `values/hive.yaml`. Das Chart liegt hier unter `helm/hive`.
-
-**Deployments von obsidian-web:** genauso, die CI von `Dannyyy101/obsidian-web` (`.github/workflows/docker.yml`)
-schreibt `image.tag` in `values/obsidian-web.yaml`. Das Chart liegt hier unter `helm/obsidian-web`.
 
 **Deployments von gym101:** genauso, die CI von `Dannyyy101/gym101` (`.github/workflows/backend-image.yaml`)
 schreibt `image.tag` in `values/gym101.yaml`. Sie läuft nur bei Änderungen am Backend (`backend/` im App-Repo),
@@ -81,30 +73,6 @@ kubectl -n rezepte create secret generic rezepte-secrets \
   --from-literal=AUTH_CLIENT_ID=... --from-literal=AUTH_CLIENT_SECRET=...
 # nach einer Änderung am Secret: kubectl -n rezepte rollout restart deploy/rezepte
 
-# hive: Client der Application "Hive" in Zitadel (siehe unten), der Rest zufällig. Die Datenbank ist SQLite
-# auf dem Volume hive-data, ein Datenbank-Passwort gibt es nicht
-kubectl create namespace hive
-kubectl -n hive create secret generic hive-secrets \
-  --from-literal=AUTH_SECRET="$(openssl rand -base64 32)" \
-  --from-literal=AUTH_CLIENT_ID=... --from-literal=AUTH_CLIENT_SECRET=...
-# nach einer Änderung am Secret: kubectl -n hive rollout restart deploy/hive
-
-# hive, Web Push (Nachricht am Ende der Pause): VAPID-Schlüssel erzeugen und ins Secret, ohne sie läuft der Timer
-# nur in der App. Ein neues Schlüsselpaar macht alle bisherigen Abos ungültig (in Hive neu einschalten)
-npx -y web-push@3.6.7 generate-vapid-keys --json | node -e '
-  const k = JSON.parse(require("fs").readFileSync(0, "utf8"));
-  console.log(JSON.stringify({ stringData: { VAPID_PUBLIC_KEY: k.publicKey, VAPID_PRIVATE_KEY: k.privateKey } }));' \
-  | xargs -0 kubectl -n hive patch secret hive-secrets --type merge -p
-kubectl -n hive rollout restart deploy/hive
-
-# obsidian-web: dieselben Werte wie in deploy/.env auf home-server (ZITADEL_CLIENT_ID, ZITADEL_CLIENT_SECRET,
-# COOKIE_SECRET), der Client in Zitadel bleibt derselbe, weil sich der Host nicht ändert
-kubectl create namespace obsidian-web
-kubectl -n obsidian-web create secret generic obsidian-web-secrets \
-  --from-literal=OAUTH2_PROXY_CLIENT_ID=... --from-literal=OAUTH2_PROXY_CLIENT_SECRET=... \
-  --from-literal=OAUTH2_PROXY_COOKIE_SECRET=...
-# nach einer Änderung am Secret: kubectl -n obsidian-web rollout restart deploy/obsidian-web
-
 # rustfs: Root-Zugang, dieselben Werte wie in ~/home/projects/rustfs/.env auf home-server. Vom Mac aus starten
 # (ssh holt die Werte). Direkt auf home-server nur den Teil in den einfachen Anführungszeichen, sonst bleiben sie leer
 kubectl create namespace rustfs --dry-run=client -o yaml | kubectl apply -f -
@@ -144,17 +112,6 @@ Alle Nutzer von Zitadel dürfen ins Rezeptbuch, es gibt keine Rollen.
    - Post Logout URI `https://rezepte.project101.tech/anmelden`
    - Refresh Token an (Token-Einstellungen der Application)
 3. Client-ID und -Secret in `rezepte-secrets` eintragen (oben) und `rollout restart`.
-
-## Zitadel: Login für hive
-
-Alle Nutzer von Zitadel dürfen Hive nutzen, es gibt keine Rollen. Wer sich zum ersten Mal anmeldet, wird in Hive angelegt.
-
-1. Neues Projekt `hive` anlegen (ohne "Check authorization on Authentication").
-2. Application vom Typ Web, Code Flow, Client Secret (Basic):
-   - Redirect URI `https://hive.project101.tech/auth/callback`
-   - Post Logout URI `https://hive.project101.tech/anmelden`
-   - Refresh Token an (Token-Einstellungen der Application)
-3. Client-ID und -Secret in `hive-secrets` eintragen (oben) und `rollout restart`.
 
 ## Zitadel: Login für gym101
 
@@ -209,8 +166,6 @@ Im Dashboard (Modus `token`) unter Public Hostnames:
 | `api.project101.tech` | `http://labs-101-backend.labs-101.svc.cluster.local:8080` (erst beim Umzug) |
 | `project101.tech` | `http://labs-101-frontend.labs-101.svc.cluster.local:3000` (erst beim Umzug) |
 | `rezepte.project101.tech` | `http://rezepte.rezepte.svc.cluster.local:3000` |
-| `hive.project101.tech` | `http://hive.hive.svc.cluster.local:3000` |
-| `notes.project101.tech` | `http://obsidian-web.obsidian-web.svc.cluster.local:4180` (erst beim Umzug) |
 | `s3.project101.tech` | `http://rustfs.rustfs.svc.cluster.local:9000` (erst beim Umzug) |
 | `gym101-api.project101.tech` | `http://gym101-backend.gym101.svc.cluster.local:8080` |
 
@@ -268,25 +223,10 @@ tar -C ~/home/projects/rezepte/public/uploads --exclude=.gitkeep -cf - . \
 Danach die Route `rezepte.project101.tech` im Tunnel auf den Service umstellen und `docker compose down` in
 `~/home/projects/rezepte` (das Volume `rezepte_rezepte-daten` erst nach ein paar Tagen löschen).
 
-## Umzug von obsidian-web aus docker compose
-
-obsidian-web läuft noch per `docker compose` auf home-server (`~/home/projects/obsidian-web/deploy`, Container
-`deploy-obsidian-web-1` und `deploy-oauth2-proxy-1`, der Tunnel zeigt auf `http://127.0.0.1:4180`). Es gibt keine
-Daten zu übertragen: der Vault liegt im Browser und im S3 des Syncs (`s3.project101.tech`).
-
-1. Secret `obsidian-web-secrets` anlegen (oben), Argo CD synchronisiert die Application dann selbst.
-2. Prüfen, dass der Pod läuft: `kubectl -n obsidian-web get pods` (2/2 Ready).
-3. Route `notes.project101.tech` im Tunnel auf den Service umstellen. Mit demselben Cookie-Secret bleiben die
-   Anmeldungen gültig.
-4. `docker compose down` in `~/home/projects/obsidian-web/deploy`.
-
-Der Container von obsidian-web lauscht im Pod nur auf `127.0.0.1`, erreichbar ist allein oauth2-proxy: `/__proxy`
-ist ein offener Proxy und darf nie ohne Anmeldung davor erreichbar sein.
-
 ## RustFS (S3)
 
 Eigenständig, damit jede App den Speicher nutzen kann: im Cluster unter
-`http://rustfs.rustfs.svc.cluster.local:9000`, von außen (z. B. aus dem Browser beim Sync von obsidian-web) unter
+`http://rustfs.rustfs.svc.cluster.local:9000`, von außen unter
 `https://s3.project101.tech`. Für eine neue App in der Konsole einen eigenen Access Key mit Policy auf ihre Buckets
 anlegen, nicht den Root-Zugang weitergeben.
 
@@ -311,7 +251,7 @@ Access Keys und Policies (`data/.rustfs.sys`) mitkommen. Dafür darf auf keiner 
    kubectl -n rustfs wait --for=condition=Ready pod/rustfs-restore
    ```
 
-3. Wartungsfenster: RustFS in compose stoppen (ab jetzt schlägt der Sync von obsidian-web fehl) und kopieren:
+3. Wartungsfenster: RustFS in compose stoppen (ab jetzt schlagen Zugriffe auf S3 fehl) und kopieren:
 
    ```sh
    ssh home-server 'cd ~/home/projects/rustfs && docker compose stop'
@@ -323,7 +263,7 @@ Access Keys und Policies (`data/.rustfs.sys`) mitkommen. Dafür darf auf keiner 
 
 4. In `values/rustfs.yaml` `replicas: 1` setzen und pushen, warten bis der Pod Ready ist, dann prüfen, dass der
    Bucket da ist (Konsole per port-forward, oben).
-5. Route `s3.project101.tech` im Tunnel auf den Service umstellen. Der Sync von obsidian-web läuft wieder.
+5. Route `s3.project101.tech` im Tunnel auf den Service umstellen.
 6. `docker compose down` in `~/home/projects/rustfs`, `data/` erst nach ein paar Tagen ohne Probleme löschen.
 
 Rückweg bis Schritt 6: Route zurück auf home-server stellen und `docker compose start`. Was in der Zwischenzeit
