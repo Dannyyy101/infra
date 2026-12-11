@@ -1,0 +1,30 @@
+# dev environment of the gym101 backend with its own postgres (decision 0068 in the gym101 repo),
+# the CI of Dannyyy101/gym101 writes the image tag into values/gym101-dev.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gym101-dev
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Dannyyy101/infra.git
+      targetRevision: main
+      path: helm/gym101
+      helm:
+        releaseName: gym101-dev
+        valueFiles:
+          - $values/values/gym101-dev.yaml
+    - repoURL: https://github.com/Dannyyy101/infra.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gym101-dev
+  syncPolicy:
+    automated:
+      # stateful (postgres), removed resources are only reported, deleting them stays a manual decision
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

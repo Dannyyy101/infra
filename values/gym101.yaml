@@ -1,6 +1,6 @@
 # gym101 backend in production (chart helm/gym101), public at https://gym101-api.project101.tech (route in the
-# cloudflare tunnel). image.tag is written by the CI of the app repo (Dannyyy101/gym101, workflow backend-image.yaml),
-# every change of it is a commit here and argo cd deploys exactly that build
+# cloudflare tunnel). image.tag is written by the CI of the app repo (Dannyyy101/gym101, workflow backend-prod.yaml)
+# on release tags, every change of it is a commit here and argo cd deploys exactly that build
 auth:
   # resource id of the zitadel project gym101 (not a secret), the audience of the access tokens
   audience: "403052616663171097"

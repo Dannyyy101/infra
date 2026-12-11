@@ -19,6 +19,7 @@ values/*.yaml             die Werte pro Komponente (Produktion, ohne Secrets)
 | `rezepte` | `helm/rezepte` | `rezepte` | `rezepte` |
 | `rustfs` | `helm/rustfs` | `rustfs` | `rustfs` |
 | `gym101` | `helm/gym101` | `gym101` | `gym101` |
+| `gym101-dev` | `helm/gym101` | `gym101-dev` | `gym101-dev` |
 
 Die Release-Namen entsprechen den bisherigen `helm install`, dadurch bleiben die Ressourcennamen gleich und
 Argo CD übernimmt die laufenden Ressourcen, statt sie neu anzulegen (wichtig für die PVCs der Datenbanken).
@@ -30,9 +31,10 @@ Ein Rollback ist ein `git revert` dieses Commits.
 **Deployments von rezepte:** genauso, die CI von `Dannyyy101/rezepte` (`.github/workflows/image.yaml`) schreibt
 `image.tag` in `values/rezepte.yaml`. Das Chart liegt hier unter `helm/rezepte`.
 
-**Deployments von gym101:** genauso, die CI von `Dannyyy101/gym101` (`.github/workflows/backend-image.yaml`)
-schreibt `image.tag` in `values/gym101.yaml`. Sie läuft nur bei Änderungen am Backend (`backend/` im App-Repo),
-das Image heißt `ghcr.io/dannyyy101/gym101-backend`. Das Chart liegt hier unter `helm/gym101`.
+**Deployments von gym101:** genauso, die CI von `Dannyyy101/gym101` schreibt `image.tag`. Ein Push auf `main` geht
+nach dev (`backend-dev.yaml` → `values/gym101-dev.yaml`), ein Release-Tag `v*` nach Produktion (`backend-prod.yaml`
+→ `values/gym101.yaml`). Dev läuft nur bei Änderungen am Backend (`backend/` im App-Repo), das
+Image heißt `ghcr.io/dannyyy101/gym101-backend`. Das Chart liegt hier unter `helm/gym101`.
 
 ## Secrets
 
@@ -83,6 +85,11 @@ ssh home-server 'cd ~/home/projects/rustfs && set -a && . ./.env && printf "RUST
 # es nicht. Postgres übernimmt das Passwort nur beim ersten Start mit leerem Volume
 kubectl create namespace gym101 --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n gym101 create secret generic gym101-secrets \
+  --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+
+# gym101-dev: eigenes Datenbank-Passwort für die Dev-Umgebung
+kubectl create namespace gym101-dev --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n gym101-dev create secret generic gym101-dev-secrets \
   --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 ```
 
@@ -168,6 +175,7 @@ Im Dashboard (Modus `token`) unter Public Hostnames:
 | `rezepte.project101.tech` | `http://rezepte.rezepte.svc.cluster.local:3000` |
 | `s3.project101.tech` | `http://rustfs.rustfs.svc.cluster.local:9000` (erst beim Umzug) |
 | `gym101-api.project101.tech` | `http://gym101-backend.gym101.svc.cluster.local:8080` |
+| `dev-gym101-api.project101.tech` | `http://gym101-dev-backend.gym101-dev.svc.cluster.local:8080` |
 
 Der Management-Port des Backends (9090, `/actuator`) bekommt bewusst keine Route, die Konsole von RustFS (9001)
 auch nicht: `kubectl -n rustfs port-forward svc/rustfs 9001`, dann http://localhost:9001/rustfs/console/.
