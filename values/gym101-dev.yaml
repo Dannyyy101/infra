@@ -10,4 +10,4 @@ backend:
 secrets:
   existingSecret: gym101-dev-secrets
 image:
-  tag: bbe0669d4c843db98a2078fd0ae6591aadc3cfad
+  tag: 2f02dafe248270289427fdb90fd4952313cbb2e5
